@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>我的搜索工具</title>
+  <style>
+    body {
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 600px;
+      background: white;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+    h1 {
+      text-align: center;
+      color: #1a73e8;
+      margin-top: 0;
+    }
+    label {
+      display: block;
+      margin-top: 16px;
+      font-weight: bold;
+      color: #444;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 12px;
+      margin-top: 6px;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #1a73e8;
+      color: white;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 20px;
+    }
+    button:hover { background: #0d5cb6; }
+    .history-list, .template-list {
+      margin-top: 10px;
+      max-height: 150px;
+      overflow-y: auto;
+      border: 1px solid #eee;
+      border-radius: 6px;
+      padding: 8px;
+      background: #fafafa;
+    }
+    .history-item, .template-item {
+      padding: 6px 0;
+      font-size: 14px;
+      cursor: pointer;
+      color: #1a73e8;
+    }
+    .history-item:hover, .template-item:hover {
+      text-decoration: underline;
+    }
+    .tip {
+      margin-top: 15px;
+      font-size: 13px;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 自定义搜索工具</h1>
+
+    <label>选择或输入搜索模板：</label>
+    <select id="templateSelect" onchange="useSelectedTemplate()">
+      <option value="">— 常用模板 —</option>
+      <option value="https://www.baidu.com/s?wd={keyword}">百度</option>
+      <option value="https://www.zhihu.com/search?q={keyword}">知乎</option>
+      <option value="https://www.bing.com/search?q={keyword}">Bing</option>
+      <option value="https://search.jd.com/Search?keyword={keyword}">京东</option>
+    </select>
+    <input type="text" id="template" placeholder="或自定义：https://example.com/search?q={keyword}" />
+
+    <label>输入关键词：</label>
+    <input type="text" id="keyword" placeholder="例如：最新电影" />
+
+    <button onclick="goSearch()">🔍 立即搜索</button>
+
+    <div class="template-list" id="savedTemplates"></div>
+    <div class="history-list" id="searchHistory"></div>
+
+    <p class="tip">提示：模板中必须包含 {keyword}。搜索记录和模板会保存在本地。</p>
+  </div>
+
+  <script>
+    const TEMPLATE_KEY = 'saved_templates';
+    const HISTORY_KEY = 'search_history';
+
+    // 读取并显示历史记录
+    function loadHistory() {
+      const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      const list = document.getElementById('searchHistory');
+      list.innerHTML = '<div><strong>🕒 搜索历史（点击重用）：</strong></div>';
+      history.slice(0, 10).forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerText = item;
+        div.onclick = () => {
+          document.getElementById('keyword').value = item;
+        };
+        list.appendChild(div);
+      });
+    }
+
+    // 读取并显示保存的模板
+    function loadTemplates() {
+      const templates = JSON.parse(localStorage.getItem(TEMPLATE_KEY) || '[]');
+      const list = document.getElementById('savedTemplates');
+      list.innerHTML = '<div><strong>🔖 已保存模板（点击使用）：</strong></div>';
+      templates.forEach(t => {
+        const div = document.createElement('div');
+        div.className = 'template-item';
+        div.innerText = t;
+        div.onclick = () => {
+          document.getElementById('template').value = t;
+        };
+        list.appendChild(div);
+      });
+    }
+
+    function useSelectedTemplate() {
+      const select = document.getElementById('templateSelect');
+      if (select.value) {
+        document.getElementById('template').value = select.value;
+      }
+    }
+
+    function goSearch() {
+      const template = document.getElementById('template').value.trim();
+      const keyword = document.getElementById('keyword').value.trim();
+
+      if (!template || !keyword) {
+        alert('请填写模板和关键词！');
+        return;
+      }
+      if (!template.includes('{keyword}')) {
+        alert('模板中必须包含 {keyword}！');
+        return;
+      }
+
+      // 保存关键词到历史（去重）
+      let history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+      history = history.filter(h => h !== keyword);
+      history.unshift(keyword);
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 20)));
+
+      // 保存模板（去重）
+      let templates = JSON.parse(localStorage.getItem(TEMPLATE_KEY) || '[]');
+      if (!templates.includes(template)) {
+        templates.unshift(template);
+        localStorage.setItem(TEMPLATE_KEY, JSON.stringify(templates.slice(0, 10)));
+      }
+
+      // 跳转
+      const url = template.replace(/{keyword}/g, encodeURIComponent(keyword));
+      window.open(url, '_blank');
+
+      // 刷新列表
+      loadHistory();
+      loadTemplates();
+    }
+
+    // 初始化
+    window.onload = () => {
+      loadHistory();
+      loadTemplates();
+    };
+  </script>
+</body>
+</html>
